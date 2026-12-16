@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>深夜配達、置き去りルーレット 〜負けたら永遠に専属配達員〜</title>
+<meta name="description" content="深夜配達先でピンク髪の少女ミアとロシアンルーレット。全3ステージのブラウザゲーム。">
+<style>
+:root{
+--bg:#18141E;
+--panel:#221C2B;
+--panel2:#2A2138;
+--primary:#A855F7;
+--accent:#10B981;
+--secondary:#F43F5E;
+--text:#F8FAFC;
+--sub:#94A3B8;
+--sky:#38BDF8;
+--amber:#FBBF24;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+background:
+radial-gradient(ellipse 80% 50% at 50% -10%, #3B1D5E 0%, transparent 60%),
+#0D0A12;
+color:var(--text);
+font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+min-height:100dvh;
+}
+#app{
+max-width:430px;
+margin:0 auto;
+min-height:100dvh;
+background:var(--bg);
+position:relative;
+overflow:hidden;
+box-shadow:0 0 40px rgba(168,85,247,.25);
+}
+@media(min-width:480px){
+#app{border-left:1px solid #3A2C52;border-right:1px solid #3A2C52}
+}
+.screen{display:none;min-height:100dvh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ---------- 共通 ---------- */
+.neon-btn{
+display:flex;align-items:center;justify-content:center;gap:8px;
+width:100%;padding:15px 12px;border:none;border-radius:14px;
+font-size:16px;font-weight:800;color:#fff;cursor:pointer;
+font-family:inherit;letter-spacing:.02em;
+transition:transform.08s,filter.15s,opacity.15s;
+}
+.neon-btn:active{transform:scale(.97)}
+.neon-btn:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(.6)}
+.btn-accent{background:linear-gradient(135deg,#10B981,#059669);box-shadow:0 0 18px rgba(16,185,129,.45)}
+.btn-primary{background:linear-gradient(135deg,#A855F7,#7C3AED);box-shadow:0 0 18px rgba(168,85,247,.45)}
+.btn-pink{background:linear-gradient(135deg,#F43F5E,#BE123C);box-shadow:0 0 18px rgba(244,63,94,.4)}
+.btn-ghost{background:transparent;border:1px solid var(--primary);color:var(--primary);box-shadow:none}
+
+.dialogue-box{
+background:rgba(20,15,28,.92);
+border:1.5px solid var(--primary);
+border-radius:14px;
+padding:14px 16px 16px;
+position:relative;
+box-shadow:0 0 16px rgba(168,85,247,.25), inset 0 0 24px rgba(168,85,247,.06);
+}
+.dialogue-box.speaker{
+position:absolute;top:-11px;left:14px;
+background:var(--primary);color:#fff;
+font-size:12px;font-weight:800;
+padding:2px 12px;border-radius:10px;letter-spacing:.08em;
+}
+.dialogue-box.mono{border-color:#475569;box-shadow:none}
+.dialogue-box.mono.speaker{background:#475569}
+.dialogue-text{font-size:15.5px;line-height:1.75;white-space:pre-line;min-height:3.4em}
+.next-indicator{
+position:absolute;right:14px;bottom:8px;color:var(--primary);
+font-size:13px;animation:bob 1s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+
+/* ---------- シェイク ---------- */
+@keyframes shakeAnim{
+0%,100%{transform:translateX(0)}
+15%{transform:translateX(-11px)}
+30%{transform:translateX(10px)}
+45%{transform:translateX(-8px)}
+60%{transform:translateX(7px)}
+75%{transform:translateX(-4px)}
+90%{transform:translateX(3px)}
+}
+#app.shaking{animation:shakeAnim.38s ease-in-out}
+#flash{
+position:fixed;inset:0;pointer-events:none;opacity:0;z-index:50;
+background:radial-gradient(circle,transparent 30%,rgba(244,63,94,.55) 100%);
+}
+#flash.on{animation:flashAnim.5s ease-out}
+@keyframes flashAnim{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+
+/* ---------- ミア立ち絵 ---------- */
+.mia-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.mia-aura{
+position:absolute;width:270px;height:270px;border-radius:50%;
+background:radial-gradient(circle,rgba(168,85,247,.32) 0%,transparent 68%);
+transition:background.4s;
+}
+.mia-wrap[data-mood="excited"].mia-aura{background:radial-gradient(circle,rgba(244,63,94,.38) 0%,transparent 68%)}
+.mia-wrap[data-mood="hurt"].mia-aura{background:radial-gradient(circle,rgba(251,191,36,.3) 0%,transparent 68%)}
+.mia-wrap[data-mood="yandere"].mia-aura{background:radial-gradient(circle,rgba(190,18,60,.5) 0%,transparent 70%)}
+.mia-wrap[data-mood="defeated"].mia-aura{background:radial-gradient(circle,rgba(100,116,139,.3) 0%,transparent 68%)}
+.mia-svg{position:relative;z-index:1;filter:drop-shadow(0 8px 22px rgba(0,0,0,.55));transition:filter.4s,transform.4s}
+.mia-wrap[data-mood="excited"].mia-svg{animation:miaBounce.55s ease-in-out infinite alternate}
+.mia-wrap[data-mood="hurt"].mia-svg{animation:miaWobble.3s ease-in-out 3}
+.mia-wrap[data-mood="yandere"].mia-svg{transform:scale(1.06)}
+.mia-wrap[data-mood="defeated"].mia-svg{filter:grayscale(.55) drop-shadow(0 8px 22px rgba(0,0,0,.55));transform:translateY(10px) rotate(-2deg)}
+@keyframes miaBounce{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+@keyframes miaWobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-3.5deg)}75%{transform:rotate(3.5deg)}}
+.float-heart{
+position:absolute;z-index:2;color:var(--secondary);font-size:20px;opacity:0;pointer-events:none;
+}
+.mia-wrap[data-mood="excited"].float-heart,
+.mia-wrap[data-mood="yandere"].float-heart{animation:heartFloat 1.6s ease-in infinite}
+.float-heart.h2{animation-delay:.55s!important;font-size:15px}
+.float-heart.h3{animation-delay:1.05s!important;font-size:24px}
+@keyframes heartFloat{
+0%{opacity:0;transform:translateY(14px) scale(.7)}
+30%{opacity:.95}
+100%{opacity:0;transform:translateY(-52px) scale(1.15) rotate(12deg)}
+}
+
+/* ---------- タイトル ---------- */
+#screen-title{
+padding:34px 24px 28px;align-items:center;text-align:center;
+background:radial-gradient(ellipse 120% 55% at 50% 0%,#2E1A47 0%,var(--bg) 65%);
+}
+.title-badge{
+display:inline-block;padding:6px 16px;border-radius:20px;
+border:1px solid var(--primary);color:var(--primary);
+background:rgba(168,85,247,.16);
+font-size:11.5px;font-weight:800;letter-spacing:.22em;
+}
+.game-title{
+font-size:34px;font-weight:900;line-height:1.35;margin:18px 0 10px;
+text-shadow:0 0 22px rgba(168,85,247,.75);
+}
+.game-subtitle{font-size:15.5px;font-weight:800;color:var(--secondary);letter-spacing:.06em}
+#title-mia{height:215px;margin:14px 0 4px}
+#title-mia.mia-svg{height:215px}
+.howto{
+width:100%;text-align:left;background:var(--panel);
+border:1px solid #372B4D;border-radius:14px;
+padding:13px 16px;font-size:13px;line-height:1.85;color:#CBD5E1;
+margin:14px 0 20px;
+}
+.howto b{color:var(--text)}
+.howto.hl-safe{color:var(--accent);font-weight:800}
+.howto.hl-poison{color:var(--secondary);font-weight:800}
+
+/* ---------- ストーリー ---------- */
+#screen-story{
+padding:16px 18px 22px;cursor:pointer;user-select:none;
+background:linear-gradient(180deg,#14101A 0%,#261836 100%);
+}
+.story-head{display:flex;justify-content:space-between;align-items:center}
+.story-progress{color:var(--sub);font-size:12px;letter-spacing:.14em;font-weight:700}
+.skip-btn{
+background:none;border:1px solid var(--primary);color:var(--primary);
+border-radius:16px;padding:5px 16px;font-size:13px;font-weight:800;
+cursor:pointer;font-family:inherit;
+}
+.story-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:270px}
+#story-mia.mia-svg{height:300px}
+.door-scene{display:flex;flex-direction:column;align-items:center;gap:14px}
+.door{
+width:150px;height:270px;border-radius:8px 8px 0 0;position:relative;
+background:linear-gradient(90deg,#241B33,#31244A 55%,#1C1529);
+border:2px solid #46345F;
+box-shadow:0 0 34px rgba(168,85,247,.3), inset 0 0 30px rgba(0,0,0,.6);
+}
+.door::before{
+content:"";position:absolute;left:16px;right:16px;top:20px;height:96px;
+border:1.5px solid #46345F;border-radius:6px;
+}
+.door::after{
+content:"";position:absolute;left:16px;right:16px;bottom:22px;height:96px;
+border:1.5px solid #46345F;border-radius:6px;
+}
+.door-knob{
+position:absolute;right:14px;top:50%;width:13px;height:13px;border-radius:50%;
+background:radial-gradient(circle at 35% 35%,#FDE68A,#B45309);
+box-shadow:0 0 10px rgba(251,191,36,.7);z-index:1;
+}
+.door-plate{
+position:absolute;left:50%;top:8px;transform:translateX(-50%);
+background:#120D1A;border:1px solid #46345F;border-radius:4px;
+color:var(--sub);font-size:11px;padding:2px 10px;letter-spacing:.2em;z-index:1;
+}
+.door-caption{color:var(--sub);font-size:12px;letter-spacing:.3em}
+.story-dots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}
+.story-dots span{width:7px;height:7px;border-radius:50%;background:#3A2C52;transition:background.2s}
+.story-dots span.on{background:var(--primary);box-shadow:0 0 8px var(--primary)}
+.tap-hint{text-align:center;color:var(--sub);font-size:12px;margin-top:10px;letter-spacing:.15em}
+
+/* ---------- バトル ---------- */
+#screen-battle{padding:12px 12px 16px;gap:9px}
+.status-header{
+background:var(--panel);border:1px solid #372B4D;border-radius:14px;
+padding:10px 14px;
+}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stage-label{font-size:13px;font-weight:900;letter-spacing:.14em;color:var(--primary)}
+.turn-badge{
+font-size:11.5px;font-weight:800;padding:3px 12px;border-radius:12px;
+background:rgba(16,185,129,.18);color:var(--accent);border:1px solid var(--accent);
+transition:all.25s;white-space:nowrap;
+}
+.turn-badge.mia{background:rgba(244,63,94,.16);color:var(--secondary);border-color:var(--secondary)}
+.hp-block{margin-top:9px}
+.hp-label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:4px}
+.hp-label.hearts{letter-spacing:2px}
+.hp-bar{height:12px;border-radius:7px;background:#120D1A;overflow:hidden;border:1px solid #372B4D}
+.hp-fill{height:100%;border-radius:7px;transition:width.55s ease}
+.hp-fill.mia{background:linear-gradient(90deg,#F43F5E,#FB7185);box-shadow:0 0 10px rgba(244,63,94,.7)}
+.hp-fill.player{background:linear-gradient(90deg,#10B981,#34D399);box-shadow:0 0 10px rgba(16,185,129,.6)}
+.hp-fill.low{animation:hpPulse.6s ease-in-out infinite alternate}
+@keyframes hpPulse{from{filter:brightness(.75)}to{filter:brightness(1.35)}}
+
+.battle-stage{position:relative;height:clamp(200px,32dvh,295px);flex:none}
+#battle-mia{height:100%}
+#battle-mia.mia-svg{height:100%;max-height:295px}
+.double-badge{
+position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:5;
+background:var(--secondary);color:#fff;font-size:12px;font-weight:800;
+padding:5px 15px;border-radius:18px;white-space:nowrap;
+box-shadow:0 0 16px rgba(244,63,94,.75);
+animation:badgePulse.7s ease-in-out infinite alternate;
+}
+@keyframes badgePulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
+#reveal{
+position:absolute;inset:0;z-index:6;display:none;
+align-items:center;justify-content:center;flex-direction:column;gap:2px;
+pointer-events:none;
+}
+#reveal.on{display:flex}
+#reveal.reveal-icon{font-size:84px;animation:revealPop.45s cubic-bezier(.2,1.6,.4,1)}
+#reveal.reveal-text{
+font-size:21px;font-weight:900;letter-spacing:.1em;
+text-shadow:0 2px 14px rgba(0,0,0,.9);
+animation:revealPop.45s cubic-bezier(.2,1.6,.4,1);
+}
+@keyframes revealPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+.cups-panel{
+background:var(--panel);border:1px solid #372B4D;border-radius:14px;
+padding:9px 12px 10px;
+}
+.cups-counts{
+display:flex;justify-content:center;gap:16px;font-size:13px;font-weight:800;
+margin-bottom:7px;flex-wrap:wrap;
+}
+.cups-counts.c-safe{color:var(--accent)}
+.cups-counts.c-poison{color:var(--secondary)}
+.cups-counts.c-total{color:var(--sub)}
+.cups-row{display:flex;justify-content:center;align-items:flex-end;gap:7px;min-height:62px}
+.cup{position:relative;width:38px;text-align:center;transition:all.3s}
+.cup.cup-body{
+width:34px;height:44px;margin:0 auto;position:relative;
+background:linear-gradient(180deg,rgba(168,85,247,.5),rgba(124,58,237,.75));
+clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);
+border-radius:3px;
+display:flex;align-items:center;justify-content:center;
+}
+.cup.cup-straw{
+width:5px;height:17px;margin:0 auto -3px;border-radius:3px;
+background:repeating-linear-gradient(180deg,#F472B6 0 4px,#fff 4px 8px);
+transform:rotate(14deg);transform-origin:bottom center;position:relative;z-index:1;
+}
+.cup.cup-mark{font-size:17px;font-weight:900;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7);padding-bottom:5px}
+.cup.peeked-safe.cup-body{background:linear-gradient(180deg,rgba(16,185,129,.65),rgba(5,150,105,.9))}
+.cup.peeked-poison.cup-body{background:linear-gradient(180deg,rgba(244,63,94,.7),rgba(190,18,60,.95))}
+.cup.next{transform:translateY(-5px) scale(1.14)}
+.cup.next.cup-body{filter:drop-shadow(0 0 9px rgba(168,85,247,.95))}
+.cup.next-tag{
+font-size:9.5px;font-weight:900;color:var(--primary);letter-spacing:.12em;
+height:13px;line-height:13px;
+}
+.cup.drinking{animation:cupDrink.5s ease-in-out}
+@keyframes cupDrink{
+0%{transform:translateY(-5px) scale(1.14) rotate(0)}
+40%{transform:translateY(-22px) scale(1.22) rotate(-16deg)}
+100%{transform:translateY(-5px) scale(1.14) rotate(0)}
+}
+.next-info{text-align:center;font-size:12.5px;color:var(--sub);margin-top:6px;font-weight:700}
+.next-info b.safe{color:var(--accent)}
+.next-info b.poison{color:var(--secondary)}
+
+.system-banner{
+background:rgba(0,0,0,.55);border-radius:9px;
+padding:7px 12px;text-align:center;
+color:var(--accent);font-size:13px;font-weight:800;line-height:1.5;
+min-height:35px;display:flex;align-items:center;justify-content:center;
+}
+.action-row{display:flex;gap:10px}
+.action-row.neon-btn{flex:1;font-size:15.5px;padding:16px 6px}
+.items-label{font-size:11.5px;color:var(--sub);font-weight:800;letter-spacing:.16em;margin:2px 2px -2px}
+.items-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.item-btn{
+background:var(--panel2);border:1.5px solid #46345F;border-radius:13px;
+color:var(--text);font-family:inherit;cursor:pointer;
+padding:9px 3px 8px;text-align:center;
+transition:transform.08s,opacity.15s,border-color.15s;
+}
+.item-btn:active{transform:scale(.95)}
+.item-btn:disabled{opacity:.35;cursor:not-allowed}
+.item-btn.item-icon{font-size:23px;line-height:1.2}
+.item-btn.item-name{font-size:11px;font-weight:800;line-height:1.3;margin-top:2px}
+.item-btn.item-sub{font-size:10px;color:var(--sub);line-height:1.3}
+.item-empty{
+border:1.5px dashed #372B4D;border-radius:13px;
+display:flex;align-items:center;justify-content:center;
+color:#4B3D66;font-size:19px;min-height:76px;
+}
+
+/* ---------- エンディング ---------- */
+#screen-ending{padding:30px 22px 28px;align-items:center;text-align:center}
+#screen-ending.win{background:radial-gradient(ellipse 120% 55% at 50% 0%,#123B2E 0%,var(--bg) 65%)}
+#screen-ending.lose{background:radial-gradient(ellipse 120% 55% at 50% 0%,#47102A 0%,var(--bg) 65%)}
+.ending-badge{
+display:inline-block;padding:6px 18px;border-radius:20px;
+font-size:12px;font-weight:900;letter-spacing:.24em;
+}
+.win.ending-badge{border:1px solid var(--accent);color:var(--accent);background:rgba(16,185,129,.14)}
+.lose.ending-badge{border:1px solid var(--secondary);color:var(--secondary);background:rgba(244,63,94,.14)}
+.ending-title{font-size:29px;font-weight:900;margin:16px 0 4px;line-height:1.4}
+.win.ending-title{text-shadow:0 0 20px rgba(16,185,129,.7)}
+.lose.ending-title{text-shadow:0 0 20px rgba(244,63,94,.75)}
+#ending-mia{height:255px;margin:10px 0}
+#ending-mia.mia-svg{height:255px}
+#screen-ending.dialogue-box{width:100%;text-align:left;margin:8px 0 14px}
+.ending-system{color:#CBD5E1;font-size:14px;line-height:1.9;margin:0 0 22px}
+.ending-buttons{width:100%;display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<div id="app">
+
+<!-- ===== タイトル ===== -->
+<section id="screen-title" class="screen active">
+<span class="title-badge">MIDNIGHT DELIVERY SURVIVAL</span>
+<h1 class="game-title">深夜配達、<br>置き去りルーレット</h1>
+<div class="game-subtitle">〜 負けたら永遠に専属配達員 〜</div>
+<div id="title-mia" class="mia-wrap" data-mood="normal"></div>
+<div class="howto">
+<b>遊び方</b><br>
+カップの中身は<span class="hl-safe">安全なタピオカ🧋</span>か<span class="hl-poison">激辛デスドリンク🌶️</span>。
+次のカップを「自分で飲む」か「ミアに飲ませる」かを選ぼう。<br>
+自分で飲んでセーフなら連続行動できる。全<b>3ステージ</b>、ミアのHPを0にすれば脱出成功。
+自分のHPが0になったら――永遠に専属配達員。
+</div>
+<button class="neon-btn btn-accent" id="btn-start">🛵 配達を開始する（START）</button>
+</section>
+
+<!-- ===== 導入ストーリー ===== -->
+<section id="screen-story" class="screen">
+<div class="story-head">
+<span class="story-progress" id="story-progress">PROLOGUE (1/8)</span>
+<button class="skip-btn" id="btn-skip">SKIP &gt;&gt;</button>
+</div>
+<div class="story-stage">
+<div class="door-scene" id="story-door">
+<div class="door"><span class="door-plate">？？？号室</span><span class="door-knob"></span></div>
+<div class="door-caption">深 夜 0 時 過 ぎ</div>
+</div>
+<div id="story-mia" class="mia-wrap" data-mood="normal" style="display:none"></div>
+</div>
+<div class="dialogue-box" id="story-dialogue-box">
+<span class="speaker" id="story-speaker">モノローグ</span>
+<div class="dialogue-text" id="story-text"></div>
+<span class="next-indicator">▼</span>
+</div>
+<div class="story-dots" id="story-dots"></div>
+<div class="tap-hint">タップで進む</div>
+</section>
+
+<!-- ===== バトル ===== -->
+<section id="screen-battle" class="screen">
+<div class="status-header">
+<div class="status-row">
+<span class="stage-label" id="stage-label">STAGE 1 / 3</span>
+<span class="turn-badge" id="turn-badge">あなたのターン</span>
+</div>
+<div class="hp-block">
+<div class="hp-label"><span>💗 ミア</span><span class="hearts" id="mia-hearts"></span></div>
+<div class="hp-bar"><div class="hp-fill mia" id="mia-hp-fill"></div></div>
+</div>
+<div class="hp-block">
+<div class="hp-label"><span>🛵 あなた（配達員）</span><span class="hearts" id="player-hearts"></span></div>
+<div class="hp-bar"><div class="hp-fill player" id="player-hp-fill"></div></div>
+</div>
+</div>
+
+<div class="battle-stage">
+<div id="battle-mia" class="mia-wrap" data-mood="normal" style="height:100%"></div>
+<div class="double-badge" id="double-badge" style="display:none">🔥 激辛トッピング適用中（ダメージ2倍）</div>
+<div id="reveal"><div class="reveal-icon" id="reveal-icon"></div><div class="reveal-text" id="reveal-text"></div></div>
+</div>
+
+<div class="cups-panel">
+<div class="cups-counts" id="cups-counts"></div>
+<div class="cups-row" id="cups-row"></div>
+<div class="next-info" id="next-info"></div>
+</div>
+
+<div class="system-banner" id="system-banner"></div>
+
+<div class="dialogue-box">
+<span class="speaker">ミア</span>
+<div class="dialogue-text" id="battle-dialogue"></div>
+</div>
+
+<div class="action-row">
+<button class="neon-btn btn-accent" id="btn-drink-self">🧋 自分で飲む</button>
+<button class="neon-btn btn-pink" id="btn-drink-mia">💗 ミアに飲ませる</button>
+</div>
+
+<div class="items-label">配達員アイテム（タップで使用）</div>
+<div class="items-row" id="items-row"></div>
+</section>
+
+<!-- ===== エンディング ===== -->
+<section id="screen-ending" class="screen">
+<span class="ending-badge" id="ending-badge">ENDING</span>
+<h2 class="ending-title" id="ending-title"></h2>
+<div id="ending-mia" class="mia-wrap" data-mood="normal"></div>
+<div class="dialogue-box">
+<span class="speaker">ミア</span>
+<div class="dialogue-text" id="ending-dialogue"></div>
+</div>
+<p class="ending-system" id="ending-system"></p>
+<div class="ending-buttons">
+<button class="neon-btn btn-accent" id="btn-again">🛵 もう一度配達する</button>
+<button class="neon-btn btn-ghost" id="btn-to-title">タイトルに戻る</button>
+</div>
+</section>
+
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+深夜配達、置き去りルーレット 〜負けたら永遠に専属配達員〜
+Flutter版からのWeb再実装（単一ファイル・外部依存なし）
+============================================================ */
+
+const INTRO_SCRIPT = [
+{ speaker: "モノローグ", text: "深夜0時過ぎ。ラスト1件の現金払い案件を受け、都心の古びたアパートにやってきた。"},
+{ speaker: "モノローグ", text: "薄暗い廊下の奥、指定された部屋番号のインターホンを押す。"},
+{ speaker: "？？？", text: "「は〜い♡ 鍵開いてるから、そのまま中に入ってきてください〜！」"},
+{ speaker: "モノローグ", text: "ドアの奥から透き通るような可愛い声が聞こえた。「失礼します」と声をかけ、玄関へ足を踏み入れる。"},
+{ speaker: "モノローグ", text: "――ガチャリ、バタンッ！！\n背後で重い鉄扉が勝手に閉まり、内側からロックがかかる音が響いた。"},
+{ speaker: "モノローグ", text: "お会計を済ませ、慌ててドアノブを回すがびくともしない。振り返ると、ピンク髪の少女が妖しく笑っていた。"},
+{ speaker: "ミア", text: "「やっと来てくれたね、お兄さん♡ 帰りたければ私とロシアンルーレットで戦って勝ってね？」"},
+{ speaker: "ミア", text: "「勝てばドアを開けてあげるし、特別チップも弾んじゃう♡ ――でも負けたら、あなたは一生『私だけの専属配達員』だからね？」"},
+];
+
+const ITEM_POOL = [
+{ type: "receipt", name: "配達レシート", sub: "中身を覗く", icon: "🧾", color: "#38BDF8"},
+{ type: "bag", name: "保温バッグ", sub: "1本封印", icon: "🎒", color: "#FBBF24"},
+{ type: "topping", name: "激辛トッピング", sub: "x2ダメージ", icon: "🌶️", color: "#F43F5E"},
+{ type: "misdelivery", name: "誤配キャンセル", sub: "相手に飲ます", icon: "🔀", color: "#A855F7"},
+];
+
+/* ---------------- 状態 ---------------- */
+const state = {
+phase: "title", // title | story | battle | ending
+storyIndex: 0,
+stage: 1,
+maxStage: 3,
+miaHp: 4, miaMaxHp: 4,
+playerHp: 4, playerMaxHp: 4,
+cups: [], // 先頭[0]が「次のカップ」 {poison, peeked}
+items: [],
+isPlayerTurn: true,
+busy: false,
+doubleDamage: false,
+mood: "normal", // normal | excited | hurt | yandere | defeated
+dialogue: "",
+banner: "",
+drinking: false,
+endingWin: false,
+};
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const randInt = (n) => Math.floor(Math.random() * n);
+
+/* ============================================================
+ミア立ち絵（SVG・表情差分）
+============================================================ */
+function miaSVG() {
+return `
+<div class="mia-aura"></div>
+<span class="float-heart" style="left:16%;top:34%">♥</span>
+<span class="float-heart h2" style="right:15%;top:42%">♥</span>
+<span class="float-heart h3" style="right:24%;top:24%">♥</span>
+<svg class="mia-svg" viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ミア">
+<defs>
+<linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FDA4AF"/>
+<stop offset=".55" stop-color="#F472B6"/>
+<stop offset="1" stop-color="#DB2777"/>
+</linearGradient>
+<linearGradient id="dressGrad" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#7C3AED"/>
+<stop offset="1" stop-color="#4C1D95"/>
+</linearGradient>
+</defs>
+<!-- 後ろ髪 -->
+<path d="M150 18 C84 18 58 74 62 140 C65 196 52 252 66 306 C74 336 96 330 100 300 L104 250 L196 250 L200 300 C204 330 226 336 234 306 C248 252 235 196 238 140 C242 74 216 18 150 18 Z" fill="url(#hairGrad)"/>
+<!-- 体（ワンピース） -->
+<path d="M104 248 C96 292 88 318 82 340 L218 340 C212 318 204 292 196 248 C182 236 118 236 104 248 Z" fill="url(#dressGrad)"/>
+<path d="M118 244 L150 282 L182 244 L196 248 C182 236 118 236 104 248 Z" fill="#FDF2F8"/>
+<path d="M150 284 c-14-16-34-6-34 7 c0 12 18 20 34 32 c16-12 34-20 34-32 c0-13-20-23-34-7z" fill="#F43F5E"/>
+<!-- 首・チョーカー -->
+<rect x="136" y="196" width="28" height="34" rx="10" fill="#FFE4E6"/>
+<rect x="130" y="216" width="40" height="9" rx="4.5" fill="#1F1626"/>
+<path d="M150 228 c-5-6-13-2-13 3 c0 5 7 8 13 12 c6-4 13-7 13-12 c0-5-8-9-13-3z" fill="#F43F5E"/>
+<!-- 顔 -->
+<ellipse cx="150" cy="140" rx="63" ry="68" fill="#FFF1F2"/>
+<!-- 前髪 -->
+<path d="M84 138 C78 62 112 30 150 30 C188 30 222 62 216 138 C206 104 196 92 184 108 C176 88 162 80 150 96 C138 80 124 88 116 108 C104 92 94 104 84 138 Z" fill="url(#hairGrad)"/>
+<!-- 横髪 -->
+<path d="M86 120 C78 180 82 226 94 258 C104 226 102 168 100 128 Z" fill="url(#hairGrad)"/>
+<path d="M214 120 C222 180 218 226 206 258 C196 226 198 168 200 128 Z" fill="url(#hairGrad)"/>
+<!-- リボン -->
+<g transform="translate(206,58) rotate(18)">
+<path d="M0 0 L-30 -15 C-38 0 -38 12 -30 22 Z" fill="#A855F7"/>
+<path d="M0 0 L30 -15 C38 0 38 12 30 22 Z" fill="#A855F7"/>
+<circle cx="0" cy="3" r="8" fill="#7C3AED"/>
+</g>
+<!-- ほっぺ -->
+<ellipse cx="106" cy="168" rx="13" ry="7" fill="#FDA4AF" opacity=".75"/>
+<ellipse cx="194" cy="168" rx="13" ry="7" fill="#FDA4AF" opacity=".75"/>
+<!-- 表情（JSで差し替え） -->
+<g class="mia-eyes"></g>
+<g class="mia-mouth"></g>
+<g class="mia-extra"></g>
+</svg>`;
+}
+
+const MOOD_FACE = {
+normal: {
+eyes: `
+<ellipse cx="122" cy="146" rx="9" ry="14" fill="#831843"/>
+<ellipse cx="178" cy="146" rx="9" ry="14" fill="#831843"/>
+<circle cx="125" cy="140" r="3.4" fill="#fff"/>
+<circle cx="181" cy="140" r="3.4" fill="#fff"/>
+<path d="M110 134 q12-8 24-1" stroke="#831843" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+<path d="M166 133 q12-7 24 1" stroke="#831843" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+mouth: `<path d="M138 180 q12 10 24 0" stroke="#BE123C" stroke-width="3.6" fill="none" stroke-linecap="round"/>`,
+extra: "",
+},
+excited: {
+eyes: `
+<text x="122" y="158" font-size="34" text-anchor="middle" fill="#F43F5E">♥</text>
+<text x="178" y="158" font-size="34" text-anchor="middle" fill="#F43F5E">♥</text>`,
+mouth: `
+<path d="M134 176 q16 22 32 0 q-4 20-16 20 q-12 0-16-20z" fill="#881337"/>
+<path d="M140 190 q10 7 20 0 q-3 8-10 8 q-7 0-10-8z" fill="#FB7185"/>`,
+extra: "",
+},
+hurt: {
+eyes: `
+<path d="M112 136 l20 18 M132 136 l-20 18" stroke="#831843" stroke-width="4.4" stroke-linecap="round"/>
+<path d="M168 136 l20 18 M188 136 l-20 18" stroke="#831843" stroke-width="4.4" stroke-linecap="round"/>`,
+mouth: `<path d="M136 186 q7-8 14 0 q7 8 14 0" stroke="#BE123C" stroke-width="3.6" fill="none" stroke-linecap="round"/>`,
+extra: `<path d="M216 108 c7 10 10 16 10 22 a10 10 0 1 1-20 0 c0-6 3-12 10-22z" fill="#38BDF8" opacity=".9"/>`,
+},
+yandere: {
+eyes: `
+<ellipse cx="122" cy="146" rx="11" ry="15" fill="#450A0A"/>
+<ellipse cx="178" cy="146" rx="11" ry="15" fill="#450A0A"/>
+<circle cx="122" cy="148" r="4.6" fill="#EF4444"/>
+<circle cx="178" cy="148" r="4.6" fill="#EF4444"/>
+<path d="M108 128 q14-6 28 2" stroke="#450A0A" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M164 130 q14-8 28-2" stroke="#450A0A" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+mouth: `
+<path d="M130 176 q20 20 40 0 q-3 16-20 16 q-17 0-20-16z" fill="#450A0A"/>
+<path d="M134 179 h32 l-4 7 h-24z" fill="#fff"/>`,
+extra: `<ellipse cx="150" cy="126" rx="58" ry="17" fill="#000" opacity=".16"/>`,
+},
+defeated: {
+eyes: `
+<text x="122" y="158" font-size="30" font-weight="bold" text-anchor="middle" fill="#831843">@</text>
+<text x="178" y="158" font-size="30" font-weight="bold" text-anchor="middle" fill="#831843">@</text>`,
+mouth: `<path d="M138 188 q6-7 12 0 q6 7 12 0" stroke="#BE123C" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+extra: `
+<path d="M84 100 c6 9 9 14 9 19 a9 9 0 1 1-18 0 c0-5 3-10 9-19z" fill="#38BDF8" opacity=".85"/>
+<path d="M216 100 c6 9 9 14 9 19 a9 9 0 1 1-18 0 c0-5 3-10 9-19z" fill="#38BDF8" opacity=".85"/>`,
+},
+};
+
+function buildPortraits() {
+for (const id of ["title-mia", "story-mia", "battle-mia", "ending-mia"]) {
+$(id).innerHTML = miaSVG();
+}
+applyMood();
+}
+
+function applyMood() {
+const face = MOOD_FACE[state.mood] || MOOD_FACE.normal;
+document.querySelectorAll(".mia-wrap").forEach((wrap) => {
+wrap.dataset.mood = state.mood;
+const eyes = wrap.querySelector(".mia-eyes");
+const mouth = wrap.querySelector(".mia-mouth");
+const extra = wrap.querySelector(".mia-extra");
+if (eyes) eyes.innerHTML = face.eyes;
+if (mouth) mouth.innerHTML = face.mouth;
+if (extra) extra.innerHTML = face.extra;
+});
+}
+
+function setMood(mood) {
+state.mood = mood;
+applyMood();
+}
+
+/* ============================================================
+画面切り替え・描画
+============================================================ */
+function showScreen(name) {
+state.phase = name;
+for (const n of ["title", "story", "battle", "ending"]) {
+$("screen-" + n).classList.toggle("active", n === name);
+}
+window.scrollTo(0, 0);
+}
+
+function hearts(hp, max, full, empty) {
+let s = "";
+for (let i = 0; i < max; i++) s += i < hp? full: empty;
+return s;
+}
+
+function renderBattle() {
+$("stage-label").textContent = `STAGE ${state.stage} / ${state.maxStage}`;
+
+const badge = $("turn-badge");
+badge.textContent = state.isPlayerTurn? "あなたのターン": "ミアのターン";
+badge.classList.toggle("mia",!state.isPlayerTurn);
+
+$("mia-hearts").textContent = hearts(state.miaHp, state.miaMaxHp, "💗", "🖤");
+$("player-hearts").textContent = hearts(state.playerHp, state.playerMaxHp, "💚", "🖤");
+const miaFill = $("mia-hp-fill");
+const playerFill = $("player-hp-fill");
+miaFill.style.width = (state.miaMaxHp? (state.miaHp / state.miaMaxHp) * 100: 0) + "%";
+playerFill.style.width = (state.playerMaxHp? (state.playerHp / state.playerMaxHp) * 100: 0) + "%";
+miaFill.classList.toggle("low", state.miaHp <= 1 && state.miaHp > 0);
+playerFill.classList.toggle("low", state.playerHp <= 1 && state.playerHp > 0);
+
+$("double-badge").style.display = state.doubleDamage? "block": "none";
+
+const poisonCount = state.cups.filter((c) => c.poison).length;
+const safeCount = state.cups.length - poisonCount;
+$("cups-counts").innerHTML =
+`<span class="c-safe">🧋 安全 ${safeCount}本</span>` +
+`<span class="c-poison">🌶️ 毒 ${poisonCount}本</span>` +
+`<span class="c-total">残り ${state.cups.length}本</span>`;
+
+const row = $("cups-row");
+row.innerHTML = "";
+state.cups.forEach((cup, i) => {
+const div = document.createElement("div");
+div.className = "cup" + (i === 0? " next": "");
+if (cup.peeked) div.classList.add(cup.poison? "peeked-poison": "peeked-safe");
+if (i === 0 && state.drinking) div.classList.add("drinking");
+const mark = cup.peeked? (cup.poison? "🌶": "🧋"): "？";
+div.innerHTML =
+`<div class="next-tag">${i === 0? "NEXT ▼": ""}</div>` +
+`<div class="cup-straw"></div>` +
+`<div class="cup-body"><span class="cup-mark">${mark}</span></div>`;
+row.appendChild(div);
+});
+
+const next = state.cups[0];
+if (!next) {
+$("next-info").textContent = "カップが空だ…";
+} else if (next.peeked) {
+$("next-info").innerHTML = next.poison
+? `次のカップは判明済み：<b class="poison">激辛デスドリンク🌶️</b>`
+: `次のカップは判明済み：<b class="safe">安全なタピオカ🧋</b>`;
+} else {
+$("next-info").textContent = "次のカップの中身は不明…";
+}
+
+$("system-banner").textContent = state.banner;
+$("battle-dialogue").textContent = state.dialogue;
+
+const canAct = state.isPlayerTurn &&!state.busy && state.cups.length > 0;
+$("btn-drink-self").disabled =!canAct;
+$("btn-drink-mia").disabled =!canAct;
+
+const itemsRow = $("items-row");
+itemsRow.innerHTML = "";
+for (let i = 0; i < 4; i++) {
+const item = state.items[i];
+if (!item) {
+const empty = document.createElement("div");
+empty.className = "item-empty";
+empty.textContent = "・";
+itemsRow.appendChild(empty);
+continue;
+}
+const btn = document.createElement("button");
+btn.className = "item-btn";
+btn.style.borderColor = item.color;
+btn.disabled =!canAct;
+btn.innerHTML =
+`<div class="item-icon">${item.icon}</div>` +
+`<div class="item-name" style="color:${item.color}">${item.name}</div>` +
+`<div class="item-sub">${item.sub}</div>`;
+btn.addEventListener("click", () => useItem(i));
+itemsRow.appendChild(btn);
+}
+}
+
+function triggerShake() {
+const app = $("app");
+app.classList.remove("shaking");
+void app.offsetWidth; // アニメーション再始動
+app.classList.add("shaking");
+const flash = $("flash");
+flash.classList.remove("on");
+void flash.offsetWidth;
+flash.classList.add("on");
+if (navigator.vibrate) navigator.vibrate(120);
+}
+
+function showReveal(icon, text, color) {
+$("reveal-icon").textContent = icon;
+const t = $("reveal-text");
+t.textContent = text;
+t.style.color = color;
+$("reveal").classList.add("on");
+}
+function hideReveal() {
+$("reveal").classList.remove("on");
+}
+
+/* ============================================================
+ゲーム進行
+============================================================ */
+function startNewGame() {
+state.storyIndex = 0;
+state.stage = 1;
+setMood("normal");
+showScreen("story");
+renderStory();
+}
+
+function renderStory() {
+const scene = INTRO_SCRIPT[state.storyIndex];
+const isMia = scene.speaker === "ミア" || scene.speaker === "？？？";
+$("story-progress").textContent = `PROLOGUE (${state.storyIndex + 1}/${INTRO_SCRIPT.length})`;
+$("story-speaker").textContent = scene.speaker;
+$("story-text").textContent = scene.text;
+$("story-dialogue-box").classList.toggle("mono",!isMia);
+const showMia = state.storyIndex >= 6;
+$("story-mia").style.display = showMia? "flex": "none";
+$("story-door").style.display = showMia? "none": "flex";
+const dots = $("story-dots");
+dots.innerHTML = "";
+INTRO_SCRIPT.forEach((_, i) => {
+const d = document.createElement("span");
+if (i <= state.storyIndex) d.className = "on";
+dots.appendChild(d);
+});
+}
+
+function nextStoryStep() {
+if (state.storyIndex < INTRO_SCRIPT.length - 1) {
+state.storyIndex++;
+renderStory();
+} else {
+initStage(1);
+}
+}
+
+function initStage(stage) {
+state.stage = stage;
+state.miaMaxHp = 3 + stage; // ステージ1:4, 2:5, 3:6
+state.miaHp = state.miaMaxHp;
+state.playerMaxHp = 4;
+state.playerHp = state.playerMaxHp;
+state.items = [];
+state.isPlayerTurn = true;
+state.busy = false;
+state.doubleDamage = false;
+state.drinking = false;
+setMood("normal");
+refillCupsAndItems(true);
+showScreen("battle");
+renderBattle();
+}
+
+function refillCupsAndItems(isFirstRound) {
+const total = Math.min(4 + state.stage, 7); // 5〜7本
+const poisonCount = Math.max(1, Math.floor(total / 2));
+const safeCount = total - poisonCount;
+
+const cups = [];
+for (let i = 0; i < poisonCount; i++) cups.push({ poison: true, peeked: false});
+for (let i = 0; i < safeCount; i++) cups.push({ poison: false, peeked: false});
+// Fisher-Yatesシャッフル
+for (let i = cups.length - 1; i > 0; i--) {
+const j = randInt(i + 1);
+[cups[i], cups[j]] = [cups[j], cups[i]];
+}
+state.cups = cups;
+
+const addCount = isFirstRound? 3: 2;
+for (let i = 0; i < addCount; i++) {
+if (state.items.length < 4) {
+state.items.push(ITEM_POOL[randInt(ITEM_POOL.length)]);
+}
+}
+
+state.doubleDamage = false;
+state.banner = isFirstRound
+? `STAGE ${state.stage} 開始！ドリンクとアイテムが配られた。`
+: "ドリンクが空になった！新しい注文とアイテムが補充された！";
+state.dialogue = "「さあ、新しいドリンクだよ♡ 自分で飲む？ それとも私に飲ませてくれる…？♡」";
+}
+
+/* カップを飲む処理（busyロックは呼び出し側で保持） */
+async function drinkCurrentCup(targetIsMia) {
+if (state.cups.length === 0) return;
+const cup = state.cups[0];
+const damage = state.doubleDamage? 2: 1;
+
+state.drinking = true;
+renderBattle();
+await sleep(520);
+state.drinking = false;
+state.cups.shift();
+state.doubleDamage = false;
+
+if (cup.poison) {
+triggerShake();
+showReveal("🌶️", "激辛デスドリンク！", "#F43F5E");
+if (targetIsMia) {
+state.miaHp = Math.max(0, state.miaHp - damage);
+setMood(state.miaHp <= 1? "yandere": "hurt");
+state.banner = `激辛デスドリンク命中！ミアに ${damage} ダメージ！`;
+state.dialogue = damage >= 2
+? "「っぐ、あぁっ！？ 辛っ、熱っ…！ お兄さん、私を本気で潰す気なの…っ！？♡」"
+: "「げほっ、んっ…！ ヤバいこれ、喉が焼けるぅ…！ でもゾクゾクする…♡」";
+} else {
+state.playerHp = Math.max(0, state.playerHp - damage);
+setMood("excited");
+state.banner = `激辛デスドリンクを飲んでしまった！自分に ${damage} ダメージ！`;
+state.dialogue = "「あははっ♡ ざんね〜ん！ 苦しむお兄さんの顔、すっごく可愛いよ…♡」";
+}
+} else {
+showReveal("🧋", "セーフ！タピオカ", "#10B981");
+if (targetIsMia) {
+setMood("excited");
+state.banner = "セーフ！甘い特製タピオカだった。";
+state.dialogue = "「ん〜っ、甘くて美味しい♡ ありがとうお兄さん、優しいんだね♪」";
+} else {
+setMood("normal");
+state.banner = "セーフ！甘いタピオカだった。あなたのターンが継続！";
+state.dialogue = "「ちぇっ、そっちは当たりかぁ…。次は外れるといいのに♡」";
+}
+}
+renderBattle();
+await sleep(1150);
+hideReveal();
+
+// 勝敗チェック
+if (state.miaHp <= 0) {
+if (state.stage < state.maxStage) {
+setMood("yandere");
+state.banner = `STAGE ${state.stage} クリア！`;
+state.dialogue = "「まだ…まだ帰さないよ！ 次のオーダーも届いてるんだから…っ！」";
+renderBattle();
+await sleep(1500);
+initStage(state.stage + 1);
+} else {
+state.busy = false;
+showEnding(true);
+}
+return;
+}
+if (state.playerHp <= 0) {
+state.busy = false;
+showEnding(false);
+return;
+}
+
+// カップが空になったら補充
+if (state.cups.length === 0) {
+refillCupsAndItems(false);
+renderBattle();
+await sleep(950);
+}
+
+// ターン移行（自分が安全なタピオカを飲んだ場合のみ連続行動）
+const keepPlayerTurn = state.isPlayerTurn &&!targetIsMia &&!cup.poison;
+if (keepPlayerTurn) {
+state.busy = false;
+renderBattle();
+} else if (state.isPlayerTurn) {
+state.isPlayerTurn = false;
+renderBattle();
+await runMiaTurn();
+} else {
+state.isPlayerTurn = true;
+state.busy = false;
+state.dialogue = "「さあ、お兄さんの番だよ？ どのカップにする？」";
+renderBattle();
+}
+}
+
+/* ミアのAI行動 */
+async function runMiaTurn() {
+if (state.cups.length === 0) {
+state.isPlayerTurn = true;
+state.busy = false;
+renderBattle();
+return;
+}
+state.banner = "ミアのターン…";
+state.dialogue = "「う〜ん、どっちにしようかなぁ…♪」";
+renderBattle();
+await sleep(1050);
+
+const poisonLeft = state.cups.filter((c) => c.poison).length;
+const safeLeft = state.cups.length - poisonLeft;
+
+let miaDrinksSelf;
+if (state.cups[0].peeked) {
+miaDrinksSelf =!state.cups[0].poison;
+} else {
+miaDrinksSelf = safeLeft >= poisonLeft;
+}
+
+state.dialogue = miaDrinksSelf
+? "「これ、絶対に美味しいやつだもん！ 私が飲んじゃお〜っと♡」"
+: "「お兄さんにも味わってほしいな♡ はい、あ〜んして？」";
+renderBattle();
+await sleep(750);
+await drinkCurrentCup(miaDrinksSelf);
+}
+
+/* プレイヤーの飲む行動（入口でbusyチェック） */
+async function playerDrink(targetIsMia) {
+if (!state.isPlayerTurn || state.busy || state.cups.length === 0) return;
+state.busy = true;
+renderBattle();
+await drinkCurrentCup(targetIsMia);
+}
+
+/* 配達員アイテムの使用 */
+async function useItem(index) {
+if (!state.isPlayerTurn || state.busy || state.cups.length === 0) return;
+const item = state.items[index];
+if (!item) return;
+state.items.splice(index, 1);
+if (navigator.vibrate) navigator.vibrate(40);
+
+switch (item.type) {
+case "receipt": {
+state.cups[0].peeked = true;
+const content = state.cups[0].poison? "": "";
+state.banner = `配達レシートで伝票を確認！次のカップは ${content} だ！`;
+state.dialogue = "「あっ、ちょっと！ カンニングはズルいよお兄さん〜！」";
+renderBattle();
+break;
+}
+case "bag": {
+state.busy = true;
+const removed = state.cups.shift();
+const content = removed.poison? "激辛デスドリンク": "安全なタピオカ";
+state.banner = `保温バッグに1本封印して除外した！（中身は ${content} だった）`;
+state.dialogue = "「えっ、バッグにしまっちゃうの！？ もったいないなぁ…」";
+showReveal(removed.poison? "🌶️": "🧋", "封印した！", removed.poison? "#F43F5E": "#10B981");
+renderBattle();
+await sleep(950);
+hideReveal();
+if (state.cups.length === 0) {
+refillCupsAndItems(false);
+renderBattle();
+await sleep(800);
+}
+state.busy = false;
+renderBattle();
+break;
+}
+case "topping": {
+state.doubleDamage = true;
+state.banner = "激辛トッピング投入！次のダメージが2倍になる！";
+state.dialogue = "「うわっ、そんなの混ぜたら死んじゃうってば…♡」";
+renderBattle();
+break;
+}
+case "misdelivery": {
+state.busy = true;
+state.banner = "誤配キャンセル発動！強制的にミアへ飲ませる！";
+state.dialogue = "「えっ、これ私の注文じゃないよ！？ ちょ、待っ――！」";
+renderBattle();
+await sleep(800);
+await drinkCurrentCup(true);
+break;
+}
+}
+}
+
+/* エンディング */
+function showEnding(win) {
+state.endingWin = win;
+const screen = $("screen-ending");
+screen.classList.toggle("win", win);
+screen.classList.toggle("lose",!win);
+if (win) {
+setMood("defeated");
+$("ending-badge").textContent = "DELIVERY COMPLETE";
+$("ending-title").textContent = "配達完了…！？";
+$("ending-dialogue").textContent =
+"「ま、負けちゃった…。約束だもんね、ドア開けてあげる。……はい、特別チップ♡ でもお兄さん、また明日も来てくれるよね？ 絶対だよ…？」";
+$("ending-system").textContent =
+"ガチャリ、と鍵が開いた。チップを握りしめ、夜明け前の廊下へ――あなたは無事に帰還した。";
+} else {
+setMood("yandere");
+$("ending-badge").textContent = "GAME OVER";
+$("ending-title").textContent = "専属配達員、決定♡";
+$("ending-dialogue").textContent =
+"「やったぁ♡ これでお兄さんは一生、私だけの専属配達員だね？ 毎日、毎晩、ずーっと私のところに来てね…♡」";
+$("ending-system").textContent =
+"ドアは二度と開かなかった。――深夜配達は、永遠に続く。";
+}
+showScreen("ending");
+}
+
+/* ============================================================
+イベント登録・初期化
+============================================================ */
+$("btn-start").addEventListener("click", startNewGame);
+$("screen-story").addEventListener("click", nextStoryStep);
+$("btn-skip").addEventListener("click", (e) => {
+e.stopPropagation();
+initStage(1);
+});
+$("btn-drink-self").addEventListener("click", () => playerDrink(false));
+$("btn-drink-mia").addEventListener("click", () => playerDrink(true));
+$("btn-again").addEventListener("click", startNewGame);
+$("btn-to-title").addEventListener("click", () => {
+setMood("normal");
+showScreen("title");
+});
+
+buildPortraits();
+showScreen("title");
+</script>
+</body>
+</html>
